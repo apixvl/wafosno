@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Best Emulator Finder</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mute:#667085;--line:#e1e5eb;--accent:#2f5bea;--accent-ink:#fff;--good:#e3f4ea;--good-ink:#1b6b3a;--warn:#fdf1d8;--warn-ink:#8a5a00;--bad:#eef0f3;--bad-ink:#7a8494;--best:#eef3ff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1a2029;--ink:#e6eaf0;--mute:#9aa5b5;--line:#2a323f;--accent:#6c8cff;--accent-ink:#0d1220;--good:#173424;--good-ink:#7fdba4;--warn:#3a2f12;--warn-ink:#f0c76a;--bad:#242b36;--bad-ink:#8591a3;--best:#1b2540;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 20px}
+.sub a,footer a{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
+.controls label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
+select,input[type=search]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:190px}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rule{color:var(--mute);font-size:13px;margin:0 2px 14px}
+#status{font-size:13px;color:var(--mute);margin:0 2px 10px}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child>td{border-bottom:0}
+tr.best>td{background:var(--best)}
+td.sys{font-weight:600}
+td a{color:var(--accent);text-decoration:none;font-weight:600}
+td a:hover{text-decoration:underline}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--bad);color:var(--bad-ink);white-space:nowrap}
+.chip.rec{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.chip.good{background:var(--good);color:var(--good-ink)}
+.chip.warn{background:var(--warn);color:var(--warn-ink)}
+.os{color:var(--mute);font-size:13px}
+.sm{color:var(--mute);font-size:13px;max-width:260px}
+.more{font:inherit;font-size:13px;color:var(--accent);background:none;border:1px solid var(--line);border-radius:8px;padding:3px 9px;cursor:pointer;white-space:nowrap}
+tr.detail>td{padding:0 0 0 24px;background:var(--bg)}
+tr.detail table{min-width:0}
+.empty{padding:30px;text-align:center;color:var(--mute)}
+.err{background:var(--warn);color:var(--warn-ink);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+footer{margin-top:22px;font-size:13px;color:var(--mute)}
+@media (max-width:560px){select,input[type=search]{min-width:0;width:100%}.controls label{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Best Emulator Finder</h1>
+  <p class="sub">The best emulator for every system, pulled live from the <a href="https://github.com/DerekTurtleRoe/awesome-emulators">awesome-emulators</a> list.</p>
+
+  <div class="controls">
+    <label>My operating system
+      <select id="os">
+        <option value="">Any</option>
+        <option value="windows">Windows</option>
+        <option value="linux">Linux</option>
+        <option value="macos">macOS (Apple)</option>
+        <option value="bsd">BSD</option>
+        <option value="android">Android</option>
+        <option value="ios">iOS</option>
+        <option value="web">Web browser</option>
+        <option value="dos">DOS</option>
+        <option value="other">Other devices (consoles, Raspberry Pi…)</option>
+      </select>
+    </label>
+    <label>Console / system
+      <select id="con"><option value="">All systems</option></select>
+    </label>
+    <label>Search
+      <input id="q" type="search" placeholder="Console or emulator name">
+    </label>
+  </div>
+  <p class="rule">Ranked by: recommended by the author, then not paid, then actively maintained, then open source (FOSS). Ties go to the emulator that runs on more platforms.</p>
+  <div id="err"></div>
+  <p id="status">Loading the latest list…</p>
+  <div class="wrap" id="out"></div>
+
+  <footer>
+    Data: <a href="https://github.com/DerekTurtleRoe/awesome-emulators">awesome-emulators</a> by DerekTurtleRoe, licensed
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. The "Recommended" column is the author's own opinion.
+  </footer>
+</main>
+
+<script>
+const SRC = "https://raw.githubusercontent.com/DerekTurtleRoe/awesome-emulators/refs/heads/main/README.md";
+const OSMAP = {computer:"windows", apple:"macos", penguin:"linux", imp:"bsd", robot:"android", iphone:"ios", globe_with_meridians:"web", floppy_disk:"dos"};
+const OSNAME = {windows:"Windows", macos:"macOS", linux:"Linux", bsd:"BSD", android:"Android", ios:"iOS", web:"Web", dos:"DOS", other:"Other"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u) ? u : "#";
+let DATA = [];
+
+function mdInline(s) {
+  // turn [text](url) into links, escape everything else
+  let out = "", last = 0, m;
+  const re = /\[([^\]]*)\]\(([^)]*)\)/g;
+  while ((m = re.exec(s))) {
+    out += esc(s.slice(last, m.index)) + `<a href="${esc(safeUrl(m[2]))}" target="_blank" rel="noopener">${esc(m[1])}</a>`;
+    last = re.lastIndex;
+  }
+  return out + esc(s.slice(last));
+}
+const plain = s => s.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").trim();
+
+function parse(md) {
+  const out = []; let group = "", cur = "", cols = null, entry = null;
+  for (const raw of md.split("\n")) {
+    const l = raw.trim();
+    const h = /^(#{2,4})\s+(.*)$/.exec(l);
+    if (h) {
+      cols = null; entry = null;
+      const t = plain(h[2]);
+      if (h[1].length === 2) {
+        if (/^Emulation platforms/i.test(t)) break;   // frontends, scripts, etc. aren't emulators
+        group = t;
+      }
+      cur = t; continue;
+    }
+    if (!l.startsWith("|")) { if (!l) { cols = null; entry = null; } continue; }
+    const c = l.replace(/^\||\|$/g, "").split("|").map(x => x.trim());
+    if (!cols) {
+      if (!/^emulator/i.test(c[0]) || /^(Source Availability|Platform Support)/i.test(group)) { cols = false; continue; }
+      const f = re => c.findIndex(x => re.test(x));
+      cols = {foss: f(/^foss/i), lic: f(/^license/i), paid: f(/^(paid|free)/i), act: f(/^active/i),
+              rec: f(/^recommend/i), sys: f(/^(emulated|supported)/i), plat: f(/^platform/i)};
+      entry = {group, name: cur, emus: []}; out.push(entry); continue;
+    }
+    if (cols === false || !entry || /^[-: ]+$/.test(c[0])) continue;
+    const g = i => i >= 0 ? (c[i] || "") : "";
+    if (g(cols.foss) === "FOSS") continue;             // stray repeated header row
+    const nm = /\[([^\]]*)\]\(([^)]*)\)/.exec(c[0]);
+    const platRaw = g(cols.plat), oses = new Set();
+    for (const t of platRaw.matchAll(/:(\w+):/g)) if (OSMAP[t[1]]) oses.add(OSMAP[t[1]]);
+    const rest = plain(platRaw.replace(/:\w+:/g, "")).trim();
+    if (rest && !oses.size && rest !== "N/A") oses.add("other");
+    entry.emus.push({
+      name: nm ? nm[1] : c[0], url: nm ? nm[2] : "", foss: g(cols.foss), lic: g(cols.lic), paid: g(cols.paid),
+      act: g(cols.act), rec: g(cols.rec), sys: g(cols.sys), oses, rest
+    });
+  }
+  return out.filter(e => e.emus.length);
+}
+
+// scoring: 2 = best, 0 = worst
+const tri = s => /check/.test(s) ? 2 : /minus|^Yes, partially/.test(s) ? 1 : 0;
+const notPaid = s => s.startsWith(":x:") ? 2 : /check/.test(s) ? 0 : 1;
+function score(e) { return [tri(e.rec), notPaid(e.paid), tri(e.act), tri(e.foss)]; }
+function cmp(a, b) {
+  const x = score(a), y = score(b);
+  for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return y[i] - x[i];
+  const pa = [...a.oses].filter(o => o !== "other").length, pb = [...b.oses].filter(o => o !== "other").length;
+  return pb - pa || a.name.localeCompare(b.name);
+}
+
+function chips(e) {
+  const r = tri(e.rec), p = notPaid(e.paid), a = tri(e.act), f = tri(e.foss), o = [];
+  o.push(r === 2 ? ["rec", "Recommended"] : r === 1 ? ["warn", "Maybe"] : ["", "Not recommended"]);
+  o.push(p === 2 ? ["good", "Free"] : p === 0 ? ["warn", "Paid"] : ["warn", "Partly paid"]);
+  o.push(a === 2 ? ["good", "Active"] : a === 1 ? ["warn", "Sporadic"] : ["", "Inactive"]);
+  o.push(f === 2 ? ["good", "FOSS"] : f === 1 ? ["warn", "Source available"] : ["", "Closed source"]);
+  return `<div class="chips">${o.map(([c, t]) => `<span class="chip ${c}">${t}</span>`).join("")}</div>`;
+}
+const osText = e => {
+  const t = [...e.oses].filter(o => o !== "other").map(o => OSNAME[o]);
+  if (e.rest) t.push(plain(e.rest));
+  return esc(t.join(", ") || "Unknown");
+};
+const link = e => e.url ? `<a href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name);
+const lic = e => esc(e.lic || "—");
+
+function rowsFor(list, showRank) {
+  return list.map((e, i) => `<tr class="${i === 0 ? "best" : ""}">
+    ${showRank ? `<td>${i === 0 ? "★" : i + 1}</td>` : ""}
+    <td>${link(e)}</td><td>${chips(e)}</td><td>${lic(e)}</td><td class="os">${osText(e)}</td><td class="sm">${mdInline(e.sys || "")}</td></tr>`).join("");
+}
+const HEAD = `<th>Emulator</th><th>Why it ranks here</th><th>License</th><th>Runs on</th><th>Emulates</th>`;
+
+function render() {
+  const os = $("os").value, con = $("con").value, q = $("q").value.trim().toLowerCase();
+  const cands = DATA.map((d, i) => ({d, i, list: d.emus.filter(e => !os || e.oses.has(os)).sort(cmp)})).filter(x => x.list.length);
+  const out = $("out");
+  if (con !== "") {
+    const x = cands.find(x => x.i === +con);
+    out.innerHTML = x
+      ? `<table><thead><tr><th>#</th>${HEAD}</tr></thead><tbody>${rowsFor(x.list, true)}</tbody></table>`
+      : `<div class="empty">No emulators for this system run on that operating system.</div>`;
+    $("status").textContent = x ? `${x.list.length} emulators for ${x.d.name}, best first.` : "";
+    return;
+  }
+  const shown = cands.filter(x => !q || x.d.name.toLowerCase().includes(q) || x.list.some(e => e.name.toLowerCase().includes(q)));
+  if (!shown.length) { out.innerHTML = `<div class="empty">Nothing matches those filters.</div>`; $("status").textContent = ""; return; }
+  let html = `<table><thead><tr><th>System</th><th>Best emulator</th><th>Why it ranks here</th><th>License</th><th>Runs on</th><th></th></tr></thead><tbody>`;
+  shown.forEach(({d, i, list}) => {
+    const b = list[0];
+    html += `<tr><td class="sys">${esc(d.name)}</td><td>${link(b)}</td><td>${chips(b)}</td><td>${lic(b)}</td><td class="os">${osText(b)}</td>
+      <td>${list.length > 1 ? `<button class="more" data-i="${i}" aria-expanded="false">+${list.length - 1} more</button>` : ""}</td></tr>
+      <tr class="detail" id="d${i}" hidden><td colspan="6"><table><thead><tr><th>#</th>${HEAD}</tr></thead><tbody>${rowsFor(list, true)}</tbody></table></td></tr>`;
+  });
+  out.innerHTML = html + "</tbody></table>";
+  $("status").textContent = `Best emulator for ${shown.length} systems${os ? " on " + OSNAME[os] : ""}.`;
+}
+
+function fillConsoles() {
+  const sel = $("con"), keep = sel.value;
+  sel.innerHTML = `<option value="">All systems</option>`;
+  let g = "", og = null;
+  DATA.forEach((d, i) => {
+    if (d.group !== g) { g = d.group; og = document.createElement("optgroup"); og.label = g; sel.appendChild(og); }
+    const o = document.createElement("option"); o.value = i; o.textContent = d.name; og.appendChild(o);
+  });
+  sel.value = keep;
+}
+
+function load(md, note) {
+  DATA = parse(md);
+  if (!DATA.length) throw new Error("No emulator tables found");
+  fillConsoles(); render();
+  $("err").innerHTML = note ? `<div class="err">${esc(note)}</div>` : "";
+}
+
+async function start() {
+  try {
+    const r = await fetch(SRC, {cache: "no-cache"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const md = await r.text();
+    try { localStorage.setItem("emuReadme", md); } catch (e) {}
+    load(md);
+  } catch (err) {
+    let cached = null;
+    try { cached = localStorage.getItem("emuReadme"); } catch (e) {}
+    if (cached) {
+      load(cached, "(Couldn't reach GitHub, showing your last saved copy.)");
+    } else {
+      $("err").innerHTML = `<div class="err">Couldn't load the list from GitHub (${esc(err.message)}). You can load a downloaded README.md instead:
+        <input type="file" id="file" accept=".md,text/markdown,text/plain"></div>`;
+      $("status").textContent = "";
+      $("file").onchange = async ev => { try { load(await ev.target.files[0].text(), "(From your file.)"); } catch (e) { $("status").textContent = "That file doesn't look like the emulator list."; } };
+    }
+  }
+}
+
+$("os").onchange = $("con").onchange = render;
+$("q").oninput = render;
+$("out").addEventListener("click", ev => {
+  const b = ev.target.closest(".more"); if (!b) return;
+  const row = $("d" + b.dataset.i), open = row.hidden;
+  row.hidden = !open; b.setAttribute("aria-expanded", open);
+  b.textContent = open ? "Hide" : b.textContent.replace(/^Hide$/, "more");
+  if (!open) b.textContent = "+" + (row.querySelectorAll("tbody tr").length - 1) + " more";
+});
+$("con").addEventListener("change", () => { $("q").disabled = $("con").value !== ""; });
+start();
+</script>
+</body>
+</html>
