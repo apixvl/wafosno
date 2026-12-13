@@ -9,6 +9,157 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+    :root{
+  --bg:#121413; --panel:#1a1d1b; --panel-2:#222623; --line:#2b312d;
+  --text:#e8ede9; --muted:#8c968f; --green:#52a36f; --green-dim:#2c5a3e; --green-glow:rgba(82,163,111,.14);
+  --r:18px;
+}
+*{box-sizing:border-box;margin:0}
+html{color-scheme:dark}
+body{font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh;display:grid;grid-template-columns:240px 1fr;gap:16px;padding:16px}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:8px}
+
+/* sidebar */
+.side{position:sticky;top:16px;height:calc(100vh - 32px);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px 14px;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.05rem;padding:0 10px 18px;letter-spacing:-.01em}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 14px var(--green)}
+.nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;color:var(--muted);font-weight:600;font-size:.95rem;transition:background .2s,color .2s}
+.nav a:hover{background:var(--panel-2);color:var(--text)}
+.nav a[aria-current="page"]{background:var(--green-glow);color:var(--green)}
+.side small{margin-top:auto;color:var(--muted);padding:0 12px;font-size:.8rem}
+
+/* main */
+main{display:flex;flex-direction:column;gap:16px;min-width:0;max-width:1100px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:26px}
+.panel h2{font-size:1.05rem;font-weight:700;margin-bottom:16px}
+.muted{color:var(--muted)}
+
+.hero{padding:56px 40px;background:radial-gradient(120% 140% at 0% 0%,var(--green-glow),transparent 55%),var(--panel)}
+.hero h1{font-size:clamp(2.4rem,6vw,4.4rem);font-weight:800;letter-spacing:-.04em;line-height:1.02}
+.hero p{margin-top:14px;max-width:46ch;color:var(--muted);font-size:1.05rem}
+.btns{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
+.btn{padding:10px 18px;border-radius:999px;font-weight:700;font-size:.92rem;border:1px solid var(--line);background:var(--panel-2);transition:border-color .2s,background .2s}
+.btn:hover{border-color:var(--green-dim)}
+.btn.main{background:var(--green);color:#0d1a12;border-color:var(--green)}
+.btn.main:hover{background:#63b681}
+
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+.news{list-style:none;padding:0;display:flex;flex-direction:column;gap:4px}
+.news li{display:grid;grid-template-columns:88px 1fr;gap:14px;padding:12px;border-radius:12px}
+.news li:hover{background:var(--panel-2)}
+.news time{color:var(--green);font-weight:700;font-size:.85rem;padding-top:2px}
+.news b{display:block;font-weight:700}
+.news span{color:var(--muted);font-size:.92rem}
+
+
+
+.links{display:flex;flex-direction:column;gap:6px}
+.links a{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:12px;background:var(--panel-2);border:1px solid transparent;font-weight:600;transition:border-color .2s}
+.links a:hover{border-color:var(--green-dim)}
+.links a span{color:var(--muted);font-size:.85rem;font-weight:500}
+
+/* projects */
+.search{width:100%;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font:inherit}
+.search::placeholder{color:var(--muted)}
+.search:focus{outline:none;border-color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:8px;padding:22px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);transition:border-color .2s,background .2s}
+.card:hover{border-color:var(--green-dim);background:var(--panel-2)}
+.card h3{font-size:1.05rem;font-weight:700}
+.card p{color:var(--muted);font-size:.93rem;flex:1}
+.tag{align-self:flex-start;font-size:.78rem;font-weight:700;color:var(--green);background:var(--green-glow);padding:3px 10px;border-radius:999px}
+.empty{display:none;color:var(--muted);padding:20px}
+
+@media(max-width:820px){
+  body{grid-template-columns:1fr;padding:12px}
+  .side{position:static;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap;padding:12px}
+  .brand{padding:0 10px 0 6px}.side small{display:none}
+  .nav{display:flex;gap:4px}
+  .cols{grid-template-columns:1fr}
+  .hero{padding:36px 24px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.persona-dialogue-container {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .dialogue-box {
+      pointer-events: auto;
+      background-color: #52A36F;
+      color: #000;
+      font-family: 'Arial Black', sans-serif;
+      padding: 12px 18px;
+      border-radius: 8px;
+      border: 3px solid #000;
+      box-shadow: 4px 4px 0px #000;
+      margin-right: 20px;
+      margin-bottom: 10px;
+      max-width: 250px;
+      display: none;
+      transform: skew(-5deg);
+    }
+
+    .character-sprite {
+      pointer-events: auto;
+      display: block;
+      height: 40vh;
+      max-height: 400px;
+      min-height: 200px;
+      width: auto;
+      cursor: pointer;
+      user-select: none;
+    }
+    
+    /* minecraft widget */
+.mc{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;padding:34px;background:
+  radial-gradient(90% 120% at 100% 100%,var(--green-glow),transparent 60%),var(--panel)}
+.mc-title{font-size:clamp(1.5rem,3vw,2.1rem);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:0 0 8px}
+.mc-sub{color:var(--muted);max-width:44ch}
+
+.mc-ip{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;margin-top:22px;
+  padding:16px 18px 16px 22px;border-radius:14px;border:1px solid var(--green-dim);background:var(--panel-2);
+  color:var(--text);font:inherit;cursor:pointer;text-align:left;transition:border-color .2s,background .2s}
+.mc-ip:hover{border-color:var(--green);background:#262b28}
+.mc-ip-text{font-size:clamp(1.15rem,3.2vw,1.75rem);font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.mc-ip-copy{flex:none;padding:8px 16px;border-radius:999px;background:var(--green);color:#0d1a12;font-weight:700;font-size:.88rem;min-width:84px;text-align:center}
+.mc-ip.done .mc-ip-copy{background:var(--green-glow);color:var(--green);outline:1px solid var(--green-dim)}
+
+.mc-status{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--muted);font-size:.92rem;font-weight:600}
+.mc-status i{width:9px;height:9px;border-radius:50%;background:#59635c;flex:none}
+.mc-status.on{color:var(--text)}
+.mc-status.on i{background:var(--green);box-shadow:0 0 12px var(--green)}
+
+.mc-chips{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.mc-chips li{padding:5px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);font-size:.85rem;font-weight:700}
+.mc-chips li.hl{color:var(--green);background:var(--green-glow);border-color:var(--green-dim)}
+
+.mc-side{display:flex;flex-direction:column;gap:18px}
+.mc-note{padding:16px 18px;border-radius:14px;background:var(--green-glow);border:1px solid var(--green-dim)}
+.mc-note b{display:block;color:var(--green);font-weight:800;margin-bottom:2px}
+.mc-note span{color:var(--text);font-size:.93rem}
+.mc-side h3{font-size:.95rem;font-weight:700;margin:0 0 -8px}
+.mc-cmds{display:flex;flex-direction:column;gap:8px}
+.mc-cmd{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:12px;
+  border:1px solid transparent;background:var(--panel-2);color:var(--text);font:inherit;cursor:pointer;text-align:left;transition:border-color .2s}
+.mc-cmd:hover{border-color:var(--green-dim)}
+.mc-cmd code{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-weight:700;color:var(--green);font-size:.95rem}
+.mc-cmd span{color:var(--muted);font-size:.85rem}
+.mc-cmd.done span{color:var(--green)}
+
+@media(max-width:820px){
+  .mc{grid-template-columns:1fr;padding:24px;gap:22px}
+}
+</style>
+
 </head>
 <body>
 <aside class="side">
@@ -20,6 +171,7 @@
   </nav>
   <small>&copy; <span id="yr"></span> wafosno</small>
 </aside>
+
 
 <main>
     
@@ -41,6 +193,7 @@
       <a class="btn" href="#news">Latest news</a>
     </div>
   </section>
+  
 
   <div class="cols">
     <section class="panel" id="news">
@@ -60,6 +213,45 @@
       </div>
     </section>
   </div>
+  
+    <section class="panel mc" id="minecraft">
+  <div class="mc-main">
+    <h2 class="mc-title">Play on the Minecraft server</h2>
+    <p class="mc-sub">Survival and creative worlds, running on version 26.3. Add the address in multiplayer and jump in.</p>
+
+    <button class="mc-ip" id="mcIp" type="button" aria-label="Copy server address minecraft.wafosno.com">
+      <span class="mc-ip-text">minecraft.wafosno.com</span>
+      <span class="mc-ip-copy" id="mcIpCopy">Copy</span>
+    </button>
+
+    <p class="mc-status" id="mcStatus" aria-live="polite"><i></i><span>Checking server...</span></p>
+
+    <ul class="mc-chips">
+      <li class="hl">Version 26.3</li>
+      <li>Survival</li>
+      <li>Creative</li>
+      <li>Powered by Jump</li>
+    </ul>
+  </div>
+
+  <div class="mc-side">
+    <div class="mc-note">
+      <b>First join takes about a minute</b>
+      <span>The server powers on when the first player joins. Wait 1 minute, then connect again.</span>
+    </div>
+
+    <h3>Switch worlds</h3>
+    <div class="mc-cmds">
+      <button class="mc-cmd" type="button" data-copy="/mvtp creative">
+        <code>/mvtp creative</code><span>Go to creative</span>
+      </button>
+      <button class="mc-cmd" type="button" data-copy="/mvtp world">
+        <code>/mvtp world</code><span>Back to survival</span>
+      </button>
+    </div>
+  </div>
+</section>
+
 </main>
 
 <script>
@@ -116,6 +308,65 @@ document.getElementById("yr").textContent = new Date().getFullYear();
         box.style.display = 'block';
       }
     }
+
+/* minecraft widget */
+(function () {
+  const HOST = "minecraft.wafosno.com";
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise((resolve, reject) => {
+      const t = document.createElement("textarea");
+      t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select();
+      try { document.execCommand("copy") ? resolve() : reject(); }
+      catch (e) { reject(e); }
+      document.body.removeChild(t);
+    });
+  }
+
+  // Address button
+  const ip = document.getElementById("mcIp");
+  const ipLabel = document.getElementById("mcIpCopy");
+  ip.addEventListener("click", () => {
+    copyText(HOST).then(() => {
+      ip.classList.add("done"); ipLabel.textContent = "Copied";
+      setTimeout(() => { ip.classList.remove("done"); ipLabel.textContent = "Copy"; }, 1800);
+    }).catch(() => { ipLabel.textContent = "Press Ctrl+C"; });
+  });
+
+  // Command buttons
+  document.querySelectorAll(".mc-cmd").forEach((btn) => {
+    const label = btn.querySelector("span");
+    const original = label.textContent;
+    btn.addEventListener("click", () => {
+      copyText(btn.dataset.copy).then(() => {
+        btn.classList.add("done"); label.textContent = "Copied";
+        setTimeout(() => { btn.classList.remove("done"); label.textContent = original; }, 1800);
+      }).catch(() => {});
+    });
+  });
+
+  // Live status (optional - delete this block if you don't want it).
+  // The server sleeps when empty, so "offline" is shown as asleep.
+  const status = document.getElementById("mcStatus");
+  const statusText = status.querySelector("span");
+  fetch("https://api.mcsrvstat.us/3/" + HOST)
+    .then((r) => r.json())
+    .then((d) => {
+      if (d && d.online) {
+        const n = d.players && typeof d.players.online === "number" ? d.players.online : 0;
+        status.classList.add("on");
+        statusText.textContent = "Online now, " + n + (n === 1 ? " player" : " players");
+      } else {
+        statusText.textContent = "Asleep right now. Joining powers it on.";
+      }
+    })
+    .catch(() => { status.style.display = "none"; });
+})();
+
 
 </script>
 </body>
