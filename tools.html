@@ -27,7 +27,7 @@ h1{font-size:30px;letter-spacing:-.02em}
 .sub{color:var(--mut);margin-top:4px}
 section.tool{counter-increment:t;background:var(--panel);border:1px solid var(--bd);border-radius:14px;margin-bottom:22px}
 summary{list-style:none;cursor:pointer;padding:18px 22px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;position:relative;padding-right:50px}
-summary::-webkit-details-marker{display:none}
+summary::-webkit-details-marker{display:no<ne}
 summary::after{content:"▾";position:absolute;right:22px;top:20px;color:var(--mut);transition:.2s}
 details:not([open])>summary::after{transform:rotate(-90deg)}
 summary h2{font-size:20px}
@@ -213,6 +213,46 @@ QT.render=async(src,o)=>{
   return enc?{blob:enc.finish(),ext:"gif"}:{blob:await rec.stop(),ext:rec.ext};
 };
 </script>
+<style>
+:root{--bg:#121413;--panel:#1a1d1b;--soft:#222623;--bd:#2b312d;--fg:#e8ede9;--mut:#8c968f;--ac:#52a36f;--acf:#0d1a12;--ac2:rgba(82,163,111,.14);--dim:#2c5a3e;--warn:#fbbf24;--r:18px}
+html{color-scheme:dark}
+body{font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}
+
+.layout{grid-template-columns:240px minmax(0,1fr);gap:16px;padding:16px}
+aside{top:16px;height:calc(100vh - 32px);border:1px solid var(--bd);border-radius:var(--r);padding:22px 14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;padding:0 10px 6px}
+.brand::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--ac);box-shadow:0 0 14px var(--ac)}
+#tocnav a,.pagenav a{display:flex;gap:10px;padding:8px 12px;border-radius:12px;border:0;color:var(--mut);font-weight:600;font-size:.93rem;text-decoration:none}
+#tocnav a:hover,.pagenav a:hover{background:var(--soft);color:var(--fg)}
+#tocnav a.on{background:var(--ac2);color:var(--ac)}
+.pagenav{margin-top:16px;border-top:1px solid var(--bd);padding-top:12px}
+.pagenav small{display:block;color:var(--mut);padding:0 12px 4px}
+
+main{padding:0 0 60px;max-width:1100px}
+main>header{margin-bottom:16px;padding:44px 36px;border:1px solid var(--bd);border-radius:var(--r);background:radial-gradient(120% 140% at 0% 0%,var(--ac2),transparent 55%),var(--panel)}
+h1{font-size:clamp(2.2rem,5vw,3.6rem);font-weight:800;letter-spacing:-.04em;line-height:1.05}
+section.tool{border-radius:var(--r);margin-bottom:16px}
+
+button{border-radius:999px;font-weight:700;background:var(--soft)}
+button:hover{border-color:var(--dim)}
+button.p:hover{background:#63b681}
+.keys button{border-radius:12px}
+.emoji button{border-radius:8px}
+input[type=text],input[type=number],input[type=search],select,textarea{background:var(--soft);border-radius:12px}
+input[type=search]{border-radius:999px}
+.card,.drop,.tw,.hist{border-radius:14px}
+.edge{border-color:rgba(82,163,111,.55)}
+
+.pages{margin-bottom:16px}
+.pages h2{font-size:1.05rem;margin:0 0 10px 4px}
+.pggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.pg{display:flex;flex-direction:column;gap:8px;padding:22px;border-radius:var(--r);background:var(--panel);border:1px solid var(--bd);color:var(--fg);text-decoration:none;transition:border-color .2s,background .2s}
+.pg:hover{border-color:var(--dim);background:var(--soft)}
+.pg p{color:var(--mut);font-size:.93rem;flex:1}
+.pg span{align-self:flex-start;font-size:.78rem;font-weight:700;color:var(--ac);background:var(--ac2);padding:3px 10px;border-radius:999px}
+
+@media(max-width:860px){.layout{grid-template-columns:1fr;padding:12px}aside{position:static;height:auto}main>header{padding:30px 22px}}
+</style>
 </head>
 <body>
 <div class="layout">
@@ -498,7 +538,7 @@ function update(){
   q(".out").value=lines.join("\n");
   q(".total").textContent=lines.length?`${lines.length} tracks · ends at ${fmt(t-gap,"auto")}`:"";
   if(lines.length){
-    if(off!==0)warns.push(`YouTube chapters need the first timestamp to be 0:00 (change “First track starts at” unless that’s intended).`);
+    if(off!==0)warns.push(`YouTube chapters need the first timestamp to be 0:00 (change "First track starts at" unless that's intended).`);
     if(lines.length<3)warns.push("YouTube chapters need at least 3 timestamps.");
     if(short)warns.push(`${short} track(s) shorter than 10 s; YouTube chapters must be at least 10 s each.`);
   }
@@ -1287,6 +1327,38 @@ const all=o=>secs.forEach(s=>s.querySelector(":scope>details").open=o);
 q("#exp").onclick=()=>all(true);q("#col").onclick=()=>all(false);
 })();
 </script>
+<script>
+(()=>{
+/* To add a page, add one line here: [name, link, description] */
+const PAGES=[
+  ["Media viewer","/tools/images","Pick a folder of images, GIFs and videos, subfolders included, and browse it here in full quality. Your files never leave this device."],
+  ["Image track namer","/tools/imagetracknamer","Pair a list of image URLs with your audio file names in order, and get the images named to match."],
+];
+
+const box=document.createElement("nav"),side=document.createElement("div");
+box.className="pages";box.setAttribute("aria-label","More tools");
+box.innerHTML='<h2>More tools</h2><div class="pggrid"></div>';
+side.className="pagenav";side.innerHTML="<small>Separate pages</small>";
+q("main>header").after(box);
+q("#tocnav").after(side);
+
+const items=PAGES.map(([name,url,desc])=>{
+  const card=document.createElement("a"),link=document.createElement("a");
+  card.className="pg";card.href=link.href=url;link.textContent=name;
+  card.innerHTML="<h3></h3><p></p><span></span>";
+  card.children[0].textContent=name;
+  card.children[1].textContent=desc;
+  card.children[2].textContent=url;
+  box.lastChild.append(card);side.append(link);
+  return{card,link,text:(name+" "+desc).toLowerCase()};
+});
+
+q("#tocq").addEventListener("input",e=>{
+  const v=e.target.value.toLowerCase();
+  items.forEach(i=>i.card.hidden=i.link.hidden=!i.text.includes(v));
+  box.hidden=side.hidden=items.every(i=>i.card.hidden);
+});
+})();
+</script>
 </body>
 </html>
-
