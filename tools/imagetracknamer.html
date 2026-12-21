@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track Art Namer</title>
+<meta name="description" content="Pair a list of image URLs with your audio file names in order, and get the images named to match.">
+<style>
+  :root {
+    --bg: #161819; --panel: #202325; --panel2: #272b2e; --line: #363b3f;
+    --text: #e6e8e9; --muted: #9aa3a8; --green: #4cc38a; --green-d: #2f8f63;
+    --red: #e5636b; --amber: #e6b450;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; padding: 24px 16px 80px; }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  h1 span { color: var(--green); }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  h2 { margin: 0 0 10px; font-size: 16px; }
+  h2 .n { display: inline-block; width: 24px; height: 24px; line-height: 24px; text-align: center;
+          background: var(--green-d); border-radius: 50%; font-size: 13px; margin-right: 8px; }
+  button, select, input[type=text], textarea {
+    font: inherit; color: var(--text); background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px;
+  }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--green); }
+  button.primary { background: var(--green-d); border-color: var(--green-d); font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: var(--green); color: #07130d; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  textarea { width: 100%; resize: vertical; font: 13px/1.4 ui-monospace, Consolas, monospace; white-space: pre; overflow: auto; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  #drop { border: 2px dashed var(--line); border-radius: 10px; padding: 18px; text-align: center; margin-bottom: 10px; transition: .15s; }
+  #drop.over { border-color: var(--green); background: rgba(76,195,138,.08); }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 20px; }
+  .opts label { display: flex; gap: 8px; align-items: center; }
+  .opts .full { grid-column: 1 / -1; }
+  #msg { min-height: 1.5em; margin-top: 10px; }
+  .ok { color: var(--green); } .err { color: var(--red); } .warn { color: var(--amber); }
+  #warn > div { margin-bottom: 4px; }
+  .tablewrap { max-height: 460px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { position: sticky; top: 0; background: var(--panel2); z-index: 1; }
+  td.num { color: var(--muted); width: 44px; }
+  td.url { color: var(--muted); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  td img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; background: #000; display: block; }
+  tr.bad td { background: rgba(229,99,107,.08); }
+  em { color: var(--red); font-style: normal; }
+  #progress { display: none; margin-top: 12px; padding: 10px; background: var(--panel2); border-radius: 8px; }
+  #bar { height: 8px; background: #3a4044; border-radius: 4px; overflow: hidden; margin: 6px 0; }
+  #barfill { height: 100%; width: 0; background: var(--green); transition: width .15s; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--green); }
+  details ul, details ol { margin: 6px 0 6px 20px; padding: 0; }
+  details li { margin-bottom: 4px; }
+  pre { background: #101213; border: 1px solid var(--line); border-radius: 8px; padding: 10px; overflow: auto; font-size: 12px; }
+  code { background: #101213; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  #failed { margin-top: 8px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Track <span>Art</span> Namer</h1>
+  <p class="sub">Give each image the same name as its audio file, in order. Nothing is uploaded; your audio files are only used for their names.</p>
+
+  <!-- STEP 1 -->
+  <section>
+    <h2><span class="n">1</span>Your tracks</h2>
+    <div id="drop">
+      <div>Drop your audio <b>folder</b> or files here</div>
+      <div class="muted small">Only the file names are read (m4a, mp3, flac, wav, aac, ogg, opus).</div>
+    </div>
+    <div class="row">
+      <button id="pickFolder" class="primary" title="Chrome / Edge: lets this page save the images straight into the folder">Choose folder</button>
+      <button id="pickFiles">Choose files</button>
+      <input id="fileInput" type="file" multiple accept=".m4a,.mp3,.aac,.wav,.flac,.ogg,.opus,audio/*" hidden>
+      <span id="trackInfo" class="muted">No tracks yet</span>
+    </div>
+    <p id="folderNote" class="small muted" style="margin:8px 0 0"></p>
+    <details>
+      <summary>Or paste the track names instead</summary>
+      <textarea id="namesText" rows="5" placeholder="One per line, in order. Extensions are optional:&#10;01. Title Theme&#10;02 - Overworld"></textarea>
+      <p class="small muted">If this box has text it is used instead of the files above (kept in the order you pasted).</p>
+    </details>
+    <div class="opts" style="margin-top:10px">
+      <label><input type="checkbox" id="sortNum" checked> Sort files by leading track number (01, 02, ...)</label>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section>
+    <h2><span class="n">2</span>Image URLs, in the same order</h2>
+    <textarea id="urls" rows="7" placeholder="Paste the column from your sheet here, one link per line"></textarea>
+    <div id="urlInfo" class="muted small" style="margin-top:6px">No URLs yet</div>
+  </section>
+
+  <!-- OPTIONS -->
+  <section>
+    <h2><span class="n">3</span>Options</h2>
+    <div class="opts">
+      <label>Download method
+        <select id="method">
+          <option value="auto">Auto: direct, then image proxy</option>
+          <option value="direct">Direct only</option>
+          <option value="wsrv">Image proxy (wsrv.nl)</option>
+          <option value="custom">My own proxy</option>
+        </select>
+      </label>
+      <label id="proxyRow" style="display:none">Proxy prefix
+        <input type="text" id="proxyUrl" placeholder="https://my-worker.example.workers.dev/?url=" style="flex:1;min-width:200px">
+      </label>
+      <label><input type="checkbox" id="toPng"> Convert every image to PNG</label>
+      <label><input type="checkbox" id="overwrite"> Replace images that already exist (folder mode)</label>
+    </div>
+  </section>
+
+  <!-- PREVIEW -->
+  <section>
+    <h2><span class="n">4</span>Check the pairing</h2>
+    <div id="warn"></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>#</th><th>Image will be named</th><th>Preview</th><th>URL</th></tr></thead>
+        <tbody id="tbody"><tr><td colspan="4" class="muted">Add tracks and URLs above to see the pairing.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ACTIONS -->
+  <section>
+    <h2><span class="n">5</span>Get your images</h2>
+    <div class="row">
+      <button id="saveBtn" class="primary" disabled>Save into the folder</button>
+      <button id="zipBtn" disabled>Download ZIP</button>
+      <button id="psBtn" disabled>PowerShell downloader</button>
+      <button id="batBtn" disabled>.bat launcher</button>
+    </div>
+    <p class="small muted" style="margin:8px 0 0">
+      <b>Save into the folder</b> needs the Choose folder button (Chrome/Edge). The ZIP goes into the same folder as your audio when extracted.
+      If downloading fails with a "blocked" message, use the <b>PowerShell downloader</b>, which isn't limited by browser rules.
+    </p>
+    <div id="progress">
+      <div id="progLabel"></div>
+      <div id="bar"><div id="barfill"></div></div>
+      <div id="progDetail" class="muted small"></div>
+    </div>
+    <div id="msg"></div>
+    <div id="failed"></div>
+
+    <details>
+      <summary>Help, limits and the proxy option</summary>
+      <ul class="small">
+        <li><b>Workflow:</b> choose your audio folder, paste the URLs, check the table, click <b>Save into the folder</b>, then run <code>make-videos.bat</code>. Images are saved as <code>01. Title Theme.png</code> so they pair with <code>01. Title Theme.m4a</code>.</li>
+        <li><b>Repeated URLs are fine.</b> If many tracks share the same cover, it's downloaded once and saved under each track's name.</li>
+        <li><b>Why can downloads be "blocked"?</b> Browsers only let a web page read an image from another site if that site allows it (CORS). I can't tell whether Nintendo's image server does. <b>Auto</b> tries it directly and falls back to the public wsrv.nl image proxy. The proxy sees the image links and may re-encode images.</li>
+        <li><b>PowerShell downloader</b> avoids all that: put <code>download-images.ps1</code> (and the .bat launcher) in your audio folder and run it. It names images by their real type (png, jpg, webp).</li>
+        <li><b>Your own proxy</b> (if you use Cloudflare). Create a Worker with this code, then enter <code>https://YOUR-WORKER.workers.dev/?url=</code> above:
+<pre>export default {
+  async fetch(req) {
+    const u = new URL(req.url).searchParams.get('url');
+    if (!u || !/^https:\/\/image-assets\.m\.nintendo\.com\//.test(u))
+      return new Response('Not allowed', { status: 400 });
+    const r = await fetch(u);
+    const h = new Headers(r.headers);
+    h.set('Access-Control-Allow-Origin', '*');
+    return new Response(r.body, { status: r.status, headers: h });
+  }
+}</pre></li>
+        <li>The ZIP and folder modes keep everything in memory while working. A few hundred images is fine.</li>
+        <li>If the counts don't match (more URLs than tracks or the reverse), the extras are left unpaired and highlighted in the table. Nothing is guessed.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(() => {
+'use strict';
+
+const $ = id => document.getElementById(id);
+const AUDIO_EXT = /\.(m4a|mp3|aac|wav|flac|ogg|opus)$/i;
+const IMAGE_EXT = /\.(png|jpe?g|webp|gif|bmp)$/i;
+const hasDirPicker = typeof window.showDirectoryPicker === 'function';
+
+const state = {
+  names: [],            // raw file names from folder/files/drop
+  namesSource: 'none',  // folder | files | dropped | none
+  dirHandle: null,      // writable folder handle (Chrome/Edge only)
+  cache: new Map(),     // url|mode -> {blob, ext}
+  directBlocked: false,
+  busy: false,
+  pairs: []
+};
+
+/* ------------------------------------------------------------ prefs */
+
+const PREF_KEY = 'trackArtNamer.prefs';
+function loadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+    if (p.method) $('method').value = p.method;
+    if (typeof p.toPng === 'boolean') $('toPng').checked = p.toPng;
+    if (typeof p.overwrite === 'boolean') $('overwrite').checked = p.overwrite;
+    if (typeof p.sortNum === 'boolean') $('sortNum').checked = p.sortNum;
+    if (p.proxy) $('proxyUrl').value = p.proxy;
+  } catch { /* ignore */ }
+}
+function savePrefs() {
+  try {
+    localStorage.setItem(PREF_KEY, JSON.stringify({
+      method: $('method').value, toPng: $('toPng').checked,
+      overwrite: $('overwrite').checked, sortNum: $('sortNum').checked,
+      proxy: $('proxyUrl').value
+    }));
+  } catch { /* ignore */ }
+}
+
+/* ------------------------------------------------------------ helpers */
+
+function say(text, kind = '') {
+  const el = $('msg');
+  el.className = kind;
+  el.textContent = text;
+}
+
+function baseName(name) { return String(name).replace(AUDIO_EXT, '').trim(); }
+
+function sanitizeName(n) {
+  const s = String(n)
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/[. ]+$/g, '')
+    .trim();
+  return s || 'track';
+}
+
+function trackCompare(a, b) {
+  const na = parseInt((a.match(/^\s*(\d+)/) || [])[1], 10);
+  const nb = parseInt((b.match(/^\s*(\d+)/) || [])[1], 10);
+  if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+  return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+}
+
+function parseUrls(text) {
+  const urls = [];
+  let ignored = 0;
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    // A line may hold quotes or several tab-separated cells; take every link in it.
+    const found = line.match(/https?:\/\/[^\s"'<>]+/gi);
+    if (found) found.forEach(u => urls.push(u.replace(/[),;]+$/, '')));
+    else ignored++;
+  }
+  return { urls, ignored };
+}
+
+function currentNames() {
+  const pasted = $('namesText').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (pasted.length) return { list: pasted.map(baseName), source: 'pasted' };
+
+  const list = state.names.slice();
+  if ($('sortNum').checked) list.sort(trackCompare);
+  return { list: list.map(baseName), source: state.namesSource };
+}
+
+function buildPairs() {
+  const { list, source } = currentNames();
+  const { urls, ignored } = parseUrls($('urls').value);
+  const used = new Map();
+  const n = Math.max(list.length, urls.length);
+  const pairs = [];
+
+  for (let i = 0; i < n; i++) {
+    const name = list[i];
+    const url = urls[i];
+    let base = null;
+
+    if (name) {
+      base = sanitizeName(name);
+      const k = base.toLowerCase();
+      const c = (used.get(k) || 0) + 1;
+      used.set(k, c);
+      if (c > 1) base = `${base} (${c})`;
+    }
+    pairs.push({ i, name, base, url });
+  }
+  return { pairs, list, urls, ignored, source };
+}
+
+/* ------------------------------------------------------------ rendering */
+
+const SOURCE_LABEL = { folder: 'from folder', files: 'from files', dropped: 'dropped', pasted: 'pasted', none: '' };
+
+let renderTimer = null;
+function scheduleRender() {
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(render, 120);
+}
+
+function render() {
+  const { pairs, list, urls, ignored, source } = buildPairs();
+  state.pairs = pairs;
+
+  $('trackInfo').textContent = list.length
+    ? `${list.length} track${list.length === 1 ? '' : 's'} ${SOURCE_LABEL[source] ? '(' + SOURCE_LABEL[source] + ')' : ''}`
+    : 'No tracks yet';
+
+  const unique = new Set(urls).size;
+  $('urlInfo').textContent = urls.length
+    ? `${urls.length} URL${urls.length === 1 ? '' : 's'}` + (unique < urls.length ? ` (${unique} unique)` : '') +
+      (ignored ? ` · ${ignored} non-link item${ignored === 1 ? '' : 's'} ignored` : '')
+    : (ignored ? `${ignored} item(s) pasted but none look like links` : 'No URLs yet');
+
+  $('folderNote').textContent = state.dirHandle
+    ? `Folder connected: "${state.dirHandle.name}". Images will be saved there.`
+    : (hasDirPicker ? '' : 'This browser can\u2019t write to folders directly, so use the ZIP or the PowerShell downloader.');
+
+  // Warnings
+  const warn = $('warn');
+  warn.innerHTML = '';
+  const addWarn = (text, cls = 'warn') => {
+    const d = document.createElement('div');
+    d.className = cls;
+    d.textContent = text;
+    warn.appendChild(d);
+  };
+
+  if (list.length && urls.length && list.length !== urls.length) {
+    const diff = Math.abs(list.length - urls.length);
+    addWarn(
+      `${urls.length} URLs but ${list.length} tracks. ` +
+      (urls.length > list.length
+        ? `The last ${diff} URL${diff === 1 ? '' : 's'} have no track and will be skipped.`
+        : `The last ${diff} track${diff === 1 ? '' : 's'} have no image.`)
+    );
+  }
+  const dupNames = pairs.filter(p => p.base && /\(\d+\)$/.test(p.base) && p.name && sanitizeName(p.name) !== p.base).length;
+  if (dupNames) addWarn(`${dupNames} track name${dupNames === 1 ? ' is' : 's are'} repeated, so a number was added to keep image names unique.`);
+
+  // Table
+  const tbody = $('tbody');
+  tbody.innerHTML = '';
+
+  if (!pairs.length) {
+    tbody.innerHTML = '<tr><td colspan="4" class="muted">Add tracks and URLs above to see the pairing.</td></tr>';
+  } else {
+    const frag = document.createDocumentFragment();
+
+    for (const p of pairs) {
+      const tr = document.createElement('tr');
+      if (!p.base || !p.url) tr.className = 'bad';
+
+      const tdN = document.createElement('td');
+      tdN.className = 'num';
+      tdN.textContent = p.i + 1;
+
+      const tdName = document.createElement('td');
+      if (p.base) tdName.textContent = p.base;
+      else tdName.innerHTML = '<em>no track</em>';
+
+      const tdImg = document.createElement('td');
+      if (p.url) {
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.referrerPolicy = 'no-referrer';
+        img.alt = '';
+        img.src = p.url;
+        img.onerror = () => { img.style.visibility = 'hidden'; };
+        tdImg.appendChild(img);
+      }
+
+      const tdUrl = document.createElement('td');
+      tdUrl.className = 'url';
+      if (p.url) { tdUrl.textContent = p.url; tdUrl.title = p.url; }
+      else tdUrl.innerHTML = '<em>no image URL</em>';
+
+      tr.append(tdN, tdName, tdImg, tdUrl);
+      frag.appendChild(tr);
+    }
+    tbody.appendChild(frag);
+  }
+
+  updateButtons();
+}
+
+function paired() { return state.pairs.filter(p => p.base && p.url); }
+
+function updateButtons() {
+  const can = paired().length > 0 && !state.busy;
+  $('saveBtn').disabled = !(can && state.dirHandle);
+  $('zipBtn').disabled = !can;
+  $('psBtn').disabled = !can;
+  $('batBtn').disabled = !can;
+  $('pickFolder').disabled = state.busy;
+  $('pickFiles').disabled = state.busy;
+}
+
+function setBusy(b) { state.busy = b; updateButtons(); }
+
+/* ------------------------------------------------------------ progress */
+
+let progStart = 0;
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec < 0) return '--';
+  sec = Math.round(sec);
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m ? `${m}m ${String(s).padStart(2, '0')}s` : `${s}s`;
+}
+function progressStart(label) {
+  progStart = Date.now();
+  $('progress').style.display = 'block';
+  progressUpdate(label, 0, '');
+}
+function progressUpdate(label, fraction, detail) {
+  $('progLabel').textContent = label;
+  $('barfill').style.width = `${Math.max(0, Math.min(1, fraction)) * 100}%`;
+  const elapsed = (Date.now() - progStart) / 1000;
+  const eta = fraction > 0.03 && elapsed > 2 ? ` · ~${fmtTime(elapsed * (1 - fraction) / fraction)} left` : '';
+  $('progDetail').textContent = `${detail ? detail + ' · ' : ''}${fmtTime(elapsed)} elapsed${eta}`;
+}
+function progressEnd() { $('progress').style.display = 'none'; }
+
+/* ------------------------------------------------------------ track sources */
+
+function setTracks(names, source, dirHandle) {
+  state.names = names.filter(n => AUDIO_EXT.test(n));
+  state.namesSource = source;
+  state.dirHandle = dirHandle || null;
+
+  if (!state.names.length) say('No audio files found there (looking for m4a, mp3, flac, wav, aac, ogg, opus).', 'warn');
+  else say('');
+  render();
+}
+
+async function namesFromDirHandle(h) {
+  const names = [];
+  for await (const [name, handle] of h.entries()) {
+    if (handle.kind === 'file' && AUDIO_EXT.test(name)) names.push(name);
+  }
+  return names;
+}
+
+async function pickFolder() {
+  if (!hasDirPicker) {
+    say('This browser can\u2019t choose a writable folder. Use "Choose files" or drop your folder instead.', 'warn');
+    return;
+  }
+  try {
+    const h = await window.showDirectoryPicker({ mode: 'readwrite' });
+    setTracks(await namesFromDirHandle(h), 'folder', h);
+  } catch (e) {
+    if (e && e.name !== 'AbortError') say(`Couldn't open the folder: ${e.message}`, 'err');
+  }
+}
+
+function readDirEntries(entry) {
+  return new Promise(resolve => {
+    const reader = entry.createReader();
+    const out = [];
+    const next = () => reader.readEntries(batch => {
+      if (!batch.length) return resolve(out);
+      out.push(...batch);
+      next();
+    }, () => resolve(out));
+    next();
+  });
+}
+
+async function handleDrop(dt) {
+  const items = [...dt.items];
+
+  // Must grab everything synchronously during the event.
+  const handleProms = items.map(i => (typeof i.getAsFileSystemHandle === 'function' ? i.getAsFileSystemHandle().catch(() => null) : null));
+  const entries = items.map(i => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null));
+  const plainFiles = [...dt.files].map(f => f.name);
+
+  // Prefer a real folder handle (lets us save back into it).
+  for (const hp of handleProms) {
+    const h = await hp;
+    if (h && h.kind === 'directory') {
+      setTracks(await namesFromDirHandle(h), 'dropped', h);
+      return;
+    }
+  }
+
+  const names = [];
+  for (const en of entries) {
+    if (!en) continue;
+    if (en.isFile) names.push(en.name);
+    else if (en.isDirectory) {
+      for (const child of await readDirEntries(en)) if (child.isFile) names.push(child.name);
+    }
+  }
+  setTracks(names.length ? names : plainFiles, 'dropped', null);
+}
+
+/* ------------------------------------------------------------ fetching */
+
+function endpointFor(kind, url) {
+  if (kind === 'direct') return url;
+  if (kind === 'wsrv') return 'https://wsrv.nl/?url=' + encodeURIComponent(url);
+  if (kind === 'custom') return $('proxyUrl').value.trim() + encodeURIComponent(url);
+  return url;
+}
+
+async function sniffExt(blob) {
+  const b = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+  const is = (at, s) => [...s].every((c, i) => b[at + i] === c.charCodeAt(0));
+  if (b[0] === 0x89 && is(1, 'PNG')) return 'png';
+  if (b[0] === 0xFF && b[1] === 0xD8) return 'jpg';
+  if (is(0, 'RIFF') && is(8, 'WEBP')) return 'webp';
+  if (is(0, 'GIF8')) return 'gif';
+  if (is(0, 'BM')) return 'bmp';
+  return null;
+}
+
+async function fetchBlob(url) {
+  const method = $('method').value;
+  if (method === 'custom' && !$('proxyUrl').value.trim()) throw new Error('Enter your proxy prefix first');
+
+  const order = method === 'auto'
+    ? (state.directBlocked ? ['wsrv'] : ['direct', 'wsrv'])
+    : [method];
+
+  let lastErr = null;
+
+  for (const kind of order) {
+    try {
+      const res = await fetch(endpointFor(kind, url), { referrerPolicy: 'no-referrer', cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      const blob = await res.blob();
+      const ext = await sniffExt(blob);
+      if (!ext) throw new Error('Not an image');
+
+      return { blob, ext };
+    } catch (e) {
+      if (e instanceof TypeError) {
+        lastErr = new Error('Blocked by the image server\u2019s browser rules, or a network error');
+        if (kind === 'direct' && method === 'auto') state.directBlocked = true;
+      } else {
+        lastErr = e;
+      }
+    }
+  }
+  throw lastErr || new Error('Download failed');
+}
+
+async function toPngBlob(blob) {
+  const bmp = await createImageBitmap(blob);
+  const canvas = document.createElement('canvas');
+  canvas.width = bmp.width;
+  canvas.height = bmp.height;
+  canvas.getContext('2d').drawImage(bmp, 0, 0);
+  if (bmp.close) bmp.close();
+  return new Promise((res, rej) =>
+    canvas.toBlob(b => (b ? res(b) : rej(new Error('PNG conversion failed'))), 'image/png'));
+}
+
+// Downloads each UNIQUE url once (a cover shared by many tracks is fetched once).
+async function fetchUnique(urls) {
+  const toConvert = $('toPng').checked;
+  const modeKey = toConvert ? 'png' : 'raw';
+  const results = new Map();
+  const todo = [];
+
+  for (const u of urls) {
+    const key = `${u}|${modeKey}`;
+    if (state.cache.has(key)) results.set(u, state.cache.get(key));
+    else todo.push(u);
+  }
+
+  state.directBlocked = false;
+  let done = urls.length - todo.length;
+  const total = urls.length;
+  let next = 0;
+
+  progressUpdate('Downloading images', done / total, `${done}/${total}`);
+
+  async function worker() {
+    while (next < todo.length) {
+      const u = todo[next++];
+
+      try {
+        let r = await fetchBlob(u);
+
+        if (toConvert && r.ext !== 'png') {
+          try { r = { blob: await toPngBlob(r.blob), ext: 'png' }; }
+          catch { /* keep original format */ }
+        }
+
+        state.cache.set(`${u}|${modeKey}`, r);
+        results.set(u, r);
+      } catch (e) {
+        results.set(u, { error: e.message || 'Failed' });
+      }
+
+      done++;
+      progressUpdate('Downloading images', done / total, `${done}/${total}`);
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(4, todo.length || 1) }, worker));
+  return results;
+}
+
+async function prepare() {
+  const jobs = paired();
+  const unique = [...new Set(jobs.map(j => j.url))];
+  const results = await fetchUnique(unique);
+
+  const good = [];
+  const bad = [];
+
+  for (const j of jobs) {
+    const r = results.get(j.url);
+    if (r && !r.error) good.push({ ...j, filename: `${j.base}.${r.ext}`, ext: r.ext, blob: r.blob });
+    else bad.push({ ...j, error: (r && r.error) || 'Unknown error' });
+  }
+  return { good, bad };
+}
+
+function showFailures(bad) {
+  const box = $('failed');
+  box.innerHTML = '';
+  if (!bad.length) return;
+
+  const h = document.createElement('div');
+  h.className = 'err';
+  h.textContent = `${bad.length} image${bad.length === 1 ? '' : 's'} failed:`;
+  box.appendChild(h);
+
+  const ul = document.createElement('ul');
+  ul.style.margin = '4px 0 0 20px';
+  for (const b of bad.slice(0, 50)) {
+    const li = document.createElement('li');
+    li.textContent = `#${b.i + 1} ${b.base}: ${b.error}`;
+    ul.appendChild(li);
+  }
+  if (bad.length > 50) {
+    const li = document.createElement('li');
+    li.textContent = `...and ${bad.length - 50} more`;
+    ul.appendChild(li);
+  }
+  box.appendChild(ul);
+
+  const allBlocked = bad.every(b => /blocked/i.test(b.error));
+  if (allBlocked) {
+    const p = document.createElement('div');
+    p.className = 'warn';
+    p.style.marginTop = '6px';
+    p.textContent = 'The server blocks browser downloads. Try the "Image proxy" method, or use the PowerShell downloader.';
+    box.appendChild(p);
+  }
+}
+
+/* ------------------------------------------------------------ outputs */
+
+async function doSave() {
+  const h = state.dirHandle;
+  if (!h || state.busy) return;
+
+  setBusy(true);
+  $('failed').innerHTML = '';
+  say('');
+
+  try {
+    if (h.requestPermission) {
+      const perm = await h.requestPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') { say('Permission to write to the folder was denied.', 'err'); return; }
+    }
+
+    // What images already exist (by base name)?
+    const existing = new Map();
+    for await (const [name, handle] of h.entries()) {
+      if (handle.kind === 'file' && IMAGE_EXT.test(name)) {
+        const k = name.replace(IMAGE_EXT, '').toLowerCase();
+        if (!existing.has(k)) existing.set(k, []);
+        existing.get(k).push(name);
+      }
+    }
+
+    progressStart('Downloading images');
+    const { good, bad } = await prepare();
+
+    const overwrite = $('overwrite').checked;
+    let saved = 0, skipped = 0;
+    let i = 0;
+
+    for (const g of good) {
+      i++;
+      progressUpdate('Saving into folder', i / good.length, `${i}/${good.length}`);
+
+      const old = existing.get(g.base.toLowerCase()) || [];
+      if (old.length && !overwrite) { skipped++; continue; }
+
+      // Remove same-name images of another type so the old one can't win later.
+      for (const o of old) {
+        if (o !== g.filename) { try { await h.removeEntry(o); } catch { /* ignore */ } }
+      }
+
+      const fh = await h.getFileHandle(g.filename, { create: true });
+      const w = await fh.createWritable();
+      await w.write(g.blob);
+      await w.close();
+      saved++;
+    }
+
+    showFailures(bad);
+    say(
+      `Saved ${saved} image${saved === 1 ? '' : 's'} into "${h.name}"` +
+      (skipped ? `, skipped ${skipped} that already existed` : '') +
+      (bad.length ? `, ${bad.length} failed` : '') + '.',
+      bad.length ? 'warn' : 'ok'
+    );
+  } catch (e) {
+    say(`Something went wrong: ${e.message}`, 'err');
+  } finally {
+    progressEnd();
+    setBusy(false);
+  }
+}
+
+function downloadBlob(blob, filename) {
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 60000);
+}
+
+async function doZip() {
+  if (state.busy) return;
+  if (typeof JSZip === 'undefined') {
+    say('The ZIP library didn\u2019t load (it needs internet once). Reload the page and try again.', 'err');
+    return;
+  }
+
+  setBusy(true);
+  $('failed').innerHTML = '';
+  say('');
+
+  try {
+    progressStart('Downloading images');
+    const { good, bad } = await prepare();
+
+    if (!good.length) {
+      showFailures(bad);
+      say('No images could be downloaded.', 'err');
+      return;
+    }
+
+    const zip = new JSZip();
+    good.forEach(g => zip.file(g.filename, g.blob, { compression: 'STORE' }));
+
+    progressStart('Building ZIP');
+    const blob = await zip.generateAsync(
+      { type: 'blob', compression: 'STORE', streamFiles: true },
+      m => progressUpdate('Building ZIP', m.percent / 100, `${good.length} files`)
+    );
+
+    downloadBlob(blob, 'track-art.zip');
+    showFailures(bad);
+    say(
+      `ZIP ready: ${good.length} image${good.length === 1 ? '' : 's'}` +
+      (bad.length ? `, ${bad.length} failed` : '') +
+      '. Extract it into the same folder as your audio.',
+      bad.length ? 'warn' : 'ok'
+    );
+  } catch (e) {
+    say(`Something went wrong: ${e.message}`, 'err');
+  } finally {
+    progressEnd();
+    setBusy(false);
+  }
+}
+
+/* PowerShell downloader (bypasses browser CORS rules entirely) */
+
+const psq = s => "'" + String(s).replace(/'/g, "''") + "'";
+
+function buildPowerShell(jobs) {
+  const rows = jobs.map(p => `    @{ Url = ${psq(p.url)}; Name = ${psq(p.base)} }`).join(',\r\n');
+
+  const body = [
+    "# Downloads the track images and names them to match your audio files.",
+    "# Put this file in the SAME folder as your audio files, then run it",
+    "# (double-click download-images.bat, or right-click > Run with PowerShell).",
+    "$ErrorActionPreference = 'Continue'",
+    "$ProgressPreference = 'SilentlyContinue'",
+    "try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}",
+    "",
+    "$overwrite = $false   # set to $true to replace images that already exist",
+    "$dir = $PSScriptRoot",
+    "if (-not $dir) { $dir = (Get-Location).Path }",
+    "",
+    "$items = @(",
+    rows,
+    ")",
+    "",
+    "$extFor = @{ 'image/png' = 'png'; 'image/jpeg' = 'jpg'; 'image/webp' = 'webp'; 'image/gif' = 'gif'; 'image/bmp' = 'bmp' }",
+    "$imgPattern = '^\\.(png|jpe?g|webp|gif|bmp)$'",
+    "",
+    "$have = @{}",
+    "foreach ($f in Get-ChildItem -LiteralPath $dir -File) {",
+    "    if ($f.Extension -match $imgPattern) { $have[$f.BaseName.ToLower()] = $true }",
+    "}",
+    "",
+    "$cache = @{}",
+    "$ok = 0; $skip = 0; $fail = 0; $n = 0",
+    "",
+    "foreach ($it in $items) {",
+    "    $n++",
+    "    Write-Host ('[{0}/{1}] {2} ... ' -f $n, $items.Count, $it.Name) -NoNewline",
+    "    try {",
+    "        $key = $it.Name.ToLower()",
+    "        if ($have.ContainsKey($key) -and -not $overwrite) {",
+    "            Write-Host 'already has an image, skipped' -ForegroundColor DarkGray",
+    "            $skip++",
+    "            continue",
+    "        }",
+    "        if (-not $cache.ContainsKey($it.Url)) {",
+    "            $r = Invoke-WebRequest -Uri $it.Url -UseBasicParsing",
+    "            $type = ([string]($r.Headers['Content-Type'] | Select-Object -First 1)).Split(';')[0].Trim().ToLower()",
+    "            $ext = $extFor[$type]",
+    "            if (-not $ext) { $ext = 'png' }",
+    "            $cache[$it.Url] = @{ Bytes = [byte[]]$r.Content; Ext = $ext }",
+    "        }",
+    "        $c = $cache[$it.Url]",
+    "        if ($overwrite) {",
+    "            Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.BaseName -eq $it.Name -and $_.Extension -match $imgPattern } |",
+    "                ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }",
+    "        }",
+    "        $path = [System.IO.Path]::Combine($dir, $it.Name + '.' + $c.Ext)",
+    "        [System.IO.File]::WriteAllBytes($path, $c.Bytes)",
+    "        $have[$key] = $true",
+    "        Write-Host 'done' -ForegroundColor Green",
+    "        $ok++",
+    "    } catch {",
+    "        Write-Host ('FAILED: ' + $_.Exception.Message) -ForegroundColor Red",
+    "        $fail++",
+    "    }",
+    "}",
+    "",
+    "Write-Host ''",
+    "Write-Host ('Saved {0}, skipped {1}, failed {2}.' -f $ok, $skip, $fail)",
+    ""
+  ].join('\r\n');
+
+  return '\uFEFF' + body; // BOM so Windows PowerShell reads non-English names correctly
+}
+
+function doPowerShell() {
+  const jobs = paired();
+  if (!jobs.length) return;
+  downloadBlob(new Blob([buildPowerShell(jobs)], { type: 'text/plain;charset=utf-8' }), 'download-images.ps1');
+  say('Saved download-images.ps1. Put it in your audio folder with the .bat launcher and run the .bat.', 'ok');
+}
+
+function doBat() {
+  const bat = [
+    '@echo off',
+    'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0download-images.ps1"',
+    'echo.',
+    'pause',
+    ''
+  ].join('\r\n');
+  downloadBlob(new Blob([bat], { type: 'text/plain' }), 'download-images.bat');
+}
+
+/* ------------------------------------------------------------ wiring */
+
+function init() {
+  loadPrefs();
+
+  if (!hasDirPicker) $('pickFolder').style.display = 'none';
+  $('proxyRow').style.display = $('method').value === 'custom' ? '' : 'none';
+
+  $('pickFolder').addEventListener('click', pickFolder);
+  $('pickFiles').addEventListener('click', () => $('fileInput').click());
+
+  $('fileInput').addEventListener('change', e => {
+    const names = [...e.target.files].map(f => f.name);
+    e.target.value = '';
+    setTracks(names, 'files', null);
+  });
+
+  // Drag and drop
+  const drop = $('drop');
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => { handleDrop(e.dataTransfer); });
+
+  // Don't let a stray drop navigate away from the page.
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => e.preventDefault());
+
+  $('urls').addEventListener('input', scheduleRender);
+  $('namesText').addEventListener('input', scheduleRender);
+  $('sortNum').addEventListener('change', () => { savePrefs(); render(); });
+
+  $('method').addEventListener('change', () => {
+    $('proxyRow').style.display = $('method').value === 'custom' ? '' : 'none';
+    savePrefs();
+  });
+  $('proxyUrl').addEventListener('change', savePrefs);
+  $('toPng').addEventListener('change', savePrefs);
+  $('overwrite').addEventListener('change', savePrefs);
+
+  $('saveBtn').addEventListener('click', doSave);
+  $('zipBtn').addEventListener('click', doZip);
+  $('psBtn').addEventListener('click', doPowerShell);
+  $('batBtn').addEventListener('click', doBat);
+
+  render();
+}
+
+init();
+})();
+</script>
+</body>
+</html>
