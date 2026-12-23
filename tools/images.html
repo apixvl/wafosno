@@ -109,6 +109,10 @@ body:not(.empty) #home{display:none}
   .nv{width:38px;height:56px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#st{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+#st>*{min-width:0;min-height:0}
+.g.rd{grid-template-columns:minmax(0,1fr);width:calc(min(100%,900px) * var(--rz,1));margin-inline:auto}
 </style>
 </head>
 <body class="empty">
@@ -130,6 +134,7 @@ body:not(.empty) #home{display:none}
     <select id="so" aria-label="Sort"><option value="name">Name</option><option value="new">Newest</option><option value="old">Oldest</option><option value="big">Largest</option><option value="rnd">Shuffle</option></select>
     <label><input type="checkbox" id="rc"> Subfolders</label>
     <label class="sz">Size <input type="range" id="ts" min="110" max="480" value="220"></label>
+    <label id="rzl" hidden>Page width <input type="range" id="rz" min="30" max="400" step="5" value="100"></label>
     <button class="btn" id="rb" title="Stack everything in one scrolling column, good for comics">Reader</button>
     <button class="btn" id="ss">Slideshow</button>
   </div>
@@ -259,13 +264,25 @@ $("#fl").onclick=e=>{const b=e.target.closest("button");if(!b)return;flt=b.datas
 $("#so").onchange=e=>{sort=e.target.value;save();render()};
 $("#rc").onchange=e=>{rec=e.target.checked;save();render()};
 $("#ts").oninput=e=>{document.documentElement.style.setProperty("--ts",e.target.value+"px");save()};
-$("#rb").onclick=e=>{rd=!rd;e.target.classList.toggle("on",rd);render()};
+function setRz(v){
+  const i=$("#rz"),vw=$("#vw"),at=vw.scrollTop/(vw.scrollHeight||1);
+  i.value=v;$("#g").style.setProperty("--rz",i.value/100);
+  vw.scrollTop=at*vw.scrollHeight;
+}
+$("#rz").oninput=e=>setRz(e.target.value);
+$("#vw").addEventListener("wheel",e=>{if(rd&&e.ctrlKey){e.preventDefault();setRz(+$("#rz").value+(e.deltaY<0?10:-10))}},{passive:false});
+$("#rb").onclick=e=>{rd=!rd;e.target.classList.toggle("on",rd);$("#rzl").hidden=!rd;$(".sz").hidden=rd;render()};
 $("#mn").onclick=()=>$("#sd").classList.toggle("open");
 $("#ss").onclick=()=>{if(view.length){openLb(0);play()}};
 
 /* ---------- lightbox ---------- */
 const lb=$("#lb"),st=$("#st");
-const xf=()=>{med.style.transform=`translate(${x}px,${y}px) scale(${z}) rotate(${r}deg)`};
+const xf=()=>{
+  let f=1;
+  if(r%180&&!med.classList.contains("a")){const W=med.offsetWidth,H=med.offsetHeight;if(W&&H)f=Math.min(1,st.clientWidth/H,st.clientHeight/W)}
+  med.style.transform=`translate(${x}px,${y}px) scale(${z*f}) rotate(${r}deg)`;
+};
+addEventListener("resize",()=>{if(med&&!lb.hidden)xf()});
 function info(){
   const it=view[idx];if(!it)return;
   const d=med.videoWidth?med.videoWidth+" x "+med.videoHeight:med.naturalWidth?med.naturalWidth+" x "+med.naturalHeight:"...";
@@ -297,7 +314,8 @@ st.addEventListener("wheel",e=>{if(med.tagName==="VIDEO")return;e.preventDefault
 st.ondblclick=e=>{if(e.target.tagName==="VIDEO")return;if(z>1){z=1;x=y=0;xf()}else zoomAt(e.clientX,e.clientY,2.5)};
 const P=new Map;let sx,sy,pd=0,pz=0;
 const dist=()=>{const [a,b]=[...P.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
-st.onpointerdown=e=>{if(e.target.tagName==="VIDEO")return;st.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);sx=e.clientX;sy=e.clientY;if(P.size===2){pd=dist();pz=1}};
+let down;
+st.onpointerdown=e=>{if(e.target.tagName==="VIDEO")return;if(!P.size)down=e.target;st.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);sx=e.clientX;sy=e.clientY;if(P.size===2){pd=dist();pz=1}};
 st.onpointermove=e=>{
   if(!P.has(e.pointerId))return;const o=P.get(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);
   if(P.size===2){const d=dist(),[a,b]=[...P.values()];if(pd)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/pd);pd=d;return}
@@ -311,14 +329,19 @@ st.onpointerup=st.onpointercancel=e=>{
       if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)go(dx<0?1:-1);
       else if(dy>110&&dy>Math.abs(dx)*1.5)closeLb();
     }
-    if(!pz&&Math.hypot(dx,dy)<6&&e.target===st)closeLb();
+    if(!pz&&Math.hypot(dx,dy)<6&&down===st)closeLb();
     pz=0;pd=0;
   }
 };
 addEventListener("keydown",e=>{
   if(e.target.matches("input,select")){if(e.key==="Escape")e.target.blur();return}
-  if(lb.hidden){if(e.key==="/"){e.preventDefault();$("#sq").focus()}return}
-  const k=e.key,c=st.getBoundingClientRect();let h=1;
+if(e.ctrlKey||e.metaKey||e.altKey)return;
+if(lb.hidden){
+  if(e.key==="/"){e.preventDefault();$("#sq").focus()}
+  else if(rd&&["+","=","-","0"].includes(e.key)){e.preventDefault();setRz(e.key==="0"?100:+$("#rz").value+(e.key==="-"?-20:20))}
+  return;
+}
+const k=e.key,c=st.getBoundingClientRect();let h=1;
   if(k==="Escape")closeLb();
   else if(k==="ArrowRight"||k==="d")go(1);
   else if(k==="ArrowLeft"||k==="a")go(-1);
