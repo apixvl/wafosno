@@ -45,14 +45,11 @@ button { font: inherit; padding: 10px 40px; background: #fff; color: #000; borde
 var MUSIC_URL = "https://jetta.vgmtreasurechest.com/soundtracks/donkey-kong-country-tropical-freeze-original-soundtrack/efqnrvbw/1-14.%20Trunk%20Twister%20%28Underwater%29.mp3";
 var PSA_URL = "files/jam/psa.mp3";
 
-// ===== YOUR STORY =====
-// Each scene has a name. "next" is the name of the scene that comes after.
-// text     what the box says (use \n for a new line)
-// bg       box color          color    text color
-// image    changes the picture
-// video    plays a video, then goes to "next" by itself
-// choices  "button label": "scene name"
-// A scene with no "next" and no "choices" is an ending.
+// this is simple enough to understand
+// each block is a "variable", each variable you can choose a type, the text, a link for image/video if necessary, and change the color of text and background of the box if needed.
+// then you select what variable goes next after you click the next button, or choose choices
+// an ending has no choices or next part.
+
 var story = {
   start:  { image: "files/jam/startimg.png", text: "garry: hey, let's go swimming", next: "start2" },
   start2: { text: "terry: hmmm, idk...", next: "ask" },
@@ -62,7 +59,8 @@ var story = {
   after:  { image: "files/jam/endimg.png", text: "blub blub, swimming is so much fun, i love marine time", bg: "#3b6fd6", color: "#ffffff", next: "theEnd" },
   theEnd: { text: "the end\n \nchapter 2 soon, ping me if you want to help" }
 };
-// ===== END OF STORY =====
+
+//simples stuff, simple custom visual novel engine
 
 function get(id) { return document.getElementById(id); }
 var stage = get("stage"), pic = get("pic"), vid = get("vid"), box = get("box"), buttons = get("buttons");
