@@ -11,43 +11,70 @@ img, video { width: 1920px; height: 810px; object-fit: contain; }
 #box { position: absolute; left: 0; bottom: 0; width: 1920px; height: 270px; box-sizing: border-box; padding: 30px 50px; border: 6px solid #000; font-size: 44px; }
 button { font: inherit; padding: 10px 40px; background: #fff; color: #000; border: 4px solid #000; cursor: pointer; }
 #buttons { position: absolute; right: 40px; bottom: 30px; display: flex; gap: 30px; }
-#start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 60px; }
 #text { white-space: pre-line; }
+#corner { position: absolute; top: 20px; right: 20px; font-size: 32px; text-align: right; }
+#menu { margin-top: 10px; padding: 20px; background: #fff; border: 4px solid #000; display: flex; flex-direction: column; gap: 15px; }
+#start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 60px; }
 [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <div id="stage">
-  <button style="position:absolute; top:20px; right:20px; font-size:32px; z-index:1"
-  onclick="var m = document.getElementById('music'); if (m.paused) { m.play(); } else { m.pause(); m.currentTime = 0; }">PSA</button>
-  <audio id="music" src="files/jam/stopjerkingoff.mp3" loop></audio>
   <button id="start">start!</button>
   <img id="pic" hidden alt="">
-  <video id="vid" src="files/jam/playanim.mp4" preload="auto" playsinline hidden></video>
+  <video id="vid" preload="auto" playsinline hidden></video>
+  <div id="corner">
+    <button id="menuButton">menu</button>
+    <div id="menu" hidden>
+      <button id="muteButton">mute all sound</button>
+      <button id="psaButton">PSA</button>
+      <button id="restartButton">restart game</button>
+    </div>
+  </div>
   <div id="box" hidden>
     <div id="text"></div>
     <div id="buttons"></div>
   </div>
 </div>
 
+<audio id="bgm" loop preload="auto"></audio>
+<audio id="psa" loop preload="auto"></audio>
 
 <script>
-  
-var START_IMAGE = "files/jam/startimg.png";
-var END_IMAGE = "files/jam/endimg.png";
+// direct mp3 links, or file paths like "files/jam/music.mp3"
+var MUSIC_URL = "https://jetta.vgmtreasurechest.com/soundtracks/donkey-kong-country-tropical-freeze-original-soundtrack/efqnrvbw/1-14.%20Trunk%20Twister%20%28Underwater%29.mp3";
+var PSA_URL = "files/jam/psa.mp3";
 
-var line1 = { text: "garry: hey, let's go swimming", bg: "#ffffff", color: "#000000" };
-var line2 = { text: "terry: hmmm, idk...", bg: "#ffffff", color: "#000000" };
-var question = { text: "what do you do", bg: "#ffffff", color: "#000000" };
-var choice1 = "say no way jose";
-var choice2 = "jump off the cliff into water";
-var wrong = { text: "terry: yeah I'm good matey i HATE water\ngarry: CHOOSE AGAIN OR ELSE 🤬", bg: "#ffffff", color: "#000000" };
-var during = { text: "COMING IN HOT 🔥🔥🔥", bg: "#ffffff", color: "#000000" };
-var after = { text: "blub blub, swimming is so much fun, i love marine time", bg: "#3b6fd6", color: "#ffffff" };
-var theEnd = { text: "the end", bg: "#ffffff", color: "#000000" };
+// ===== YOUR STORY =====
+// Each scene has a name. "next" is the name of the scene that comes after.
+// text     what the box says (use \n for a new line)
+// bg       box color          color    text color
+// image    changes the picture
+// video    plays a video, then goes to "next" by itself
+// choices  "button label": "scene name"
+// A scene with no "next" and no "choices" is an ending.
+var story = {
+  start:  { image: "files/jam/startimg.png", text: "garry: hey, let's go swimming", next: "start2" },
+  start2: { text: "terry: hmmm, idk...", next: "ask" },
+  ask:    { text: "what do you do?", choices: { "say no way jose": "wrong", "jump off the cliff into water": "anim" } },
+  wrong:  { text: "terry: yeah I'm good matey i HATE water\ngarry: CHOOSE AGAIN OR ELSE 🤬", next: "ask" },
+  anim:   { video: "files/jam/playanim.mp4", text: "COMING IN HOT 🔥🔥🔥", next: "after" },
+  after:  { image: "files/jam/endimg.png", text: "blub blub, swimming is so much fun, i love marine time", bg: "#3b6fd6", color: "#ffffff", next: "theEnd" },
+  theEnd: { text: "the end" }
+};
+// ===== END OF STORY =====
 
 function get(id) { return document.getElementById(id); }
 var stage = get("stage"), pic = get("pic"), vid = get("vid"), box = get("box"), buttons = get("buttons");
+
+var music = get("bgm"), psa = get("psa");
+music.src = MUSIC_URL;
+psa.src = PSA_URL;
+
+function playSound(a) {
+  a.play().catch(function (e) { console.log("could not play " + a.src, e); });
+}
+var muted = false, psaOn = false, turn = 0;
 
 function resize() {
   var s = Math.min(innerWidth / 1920, innerHeight / 1080);
@@ -56,14 +83,6 @@ function resize() {
 addEventListener("resize", resize);
 resize();
 
-function say(line) {
-  box.hidden = false;
-  box.style.background = line.bg;
-  box.style.color = line.color;
-  get("text").textContent = line.text;
-  buttons.innerHTML = "";
-}
-
 function button(label, action) {
   var b = document.createElement("button");
   b.textContent = label;
@@ -71,48 +90,81 @@ function button(label, action) {
   buttons.appendChild(b);
 }
 
-function first() {
+function show(name) {
+  var scene = story[name];
+  var thisTurn = ++turn;
+  box.hidden = false;
+  buttons.innerHTML = "";
+  vid.pause();
+  vid.onended = null;
+  if (!scene) {
+    get("text").textContent = "(no scene called " + name + ")";
+    return;
+  }
+  box.style.background = scene.bg || "#ffffff";
+  box.style.color = scene.color || "#000000";
+  get("text").textContent = scene.text || "";
+  if (scene.image) pic.src = scene.image;
+  pic.hidden = !!scene.video;
+  vid.hidden = !scene.video;
+
+  if (scene.video) {
+    vid.src = scene.video;
+    vid.onended = function () { show(scene.next); };
+    vid.play().catch(function () {
+      if (thisTurn === turn) button("skip video", function () { show(scene.next); });
+    });
+  } else if (scene.choices) {
+    Object.keys(scene.choices).forEach(function (label) {
+      button(label, function () { show(scene.choices[label]); });
+    });
+  } else if (scene.next) {
+    button("next", function () { show(scene.next); });
+  }
+}
+
+get("start").onclick = function () {
   get("start").hidden = true;
-  pic.src = START_IMAGE;
-  pic.hidden = false;
-  say(line1);
-  button("next", second);
-}
+  if (!psaOn) playSound(music);
+  show("start");
+};
 
-function second() {
-  say(line2);
-  button("next", choose);
-}
+get("menuButton").onclick = function () {
+  get("menu").hidden = !get("menu").hidden;
+};
 
-function choose() {
-  say(question);
-  button(choice1, function () {
-    say(wrong);
-    button("next", choose);
-  });
-  button(choice2, play);
-}
+get("muteButton").onclick = function () {
+  muted = !muted;
+  vid.muted = muted;
+  music.muted = psa.muted = muted;
+  this.textContent = muted ? "unmute sound" : "mute all sound";
+};
 
-function play() {
-  say(during);
-  pic.hidden = true;
-  vid.hidden = false;
-  vid.onended = last;
-  vid.play().catch(function () {
-    say({ text: "(couldn't play playanim.mp4)", bg: "#ffffff", color: "#000000" });
-    button("next", last);
-  });
-}
+get("psaButton").onclick = function () {
+  psaOn = !psaOn;
+  if (psaOn) {
+    music.pause();
+    playSound(psa);
+  } else {
+    psa.pause();
+    psa.currentTime = 0;
+    playSound(music);
+  }
+};
 
-function last() {
-  vid.hidden = true;
-  pic.src = END_IMAGE;
-  pic.hidden = false;
-  say(after);
-  button("next", function () { say(theEnd); });
-}
-
-get("start").onclick = first;
+get("restartButton").onclick = function () {
+  turn++;
+  vid.pause();
+  vid.onended = null;
+  vid.hidden = pic.hidden = box.hidden = true;
+  psaOn = false;
+  psa.pause();
+    psa.currentTime = 0;
+  music.pause();
+  music.currentTime = 0;
+  get("menu").hidden = true;
+  get("start").hidden = false;
+};
 </script>
 </body>
 </html>
