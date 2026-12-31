@@ -18,6 +18,9 @@ button { font: inherit; padding: 10px 40px; background: #fff; color: #000; borde
 </head>
 <body>
 <div id="stage">
+  <button style="position:absolute; top:20px; right:20px; font-size:32px; z-index:1"
+  onclick="var m = document.getElementById('music'); if (m.paused) { m.play(); } else { m.pause(); m.currentTime = 0; }">PSA</button>
+  <audio id="music" src="psa.mp3" loop></audio>
   <button id="start">start!</button>
   <img id="pic" hidden alt="">
   <video id="vid" src="files/jam/playanim.mp4" preload="auto" playsinline hidden></video>
@@ -26,6 +29,7 @@ button { font: inherit; padding: 10px 40px; background: #fff; color: #000; borde
     <div id="buttons"></div>
   </div>
 </div>
+
 
 <script>
   
