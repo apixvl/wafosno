@@ -57,10 +57,10 @@ var story = {
   start:  { image: "files/jam/startimg.png", text: "garry: hey, let's go swimming", next: "start2" },
   start2: { text: "terry: hmmm, idk...", next: "ask" },
   ask:    { text: "what do you do?", choices: { "say no way jose": "wrong", "jump off the cliff into water": "anim" } },
-  wrong:  { text: "terry: yeah I'm good matey i HATE water\ngarry: CHOOSE AGAIN OR ELSE 🤬", next: "ask" },
+  wrong:  { text: "terry: yeah I'm good matey i HATE water\n \ngarry: CHOOSE AGAIN OR ELSE 🤬", next: "ask" },
   anim:   { video: "files/jam/playanim.mp4", text: "COMING IN HOT 🔥🔥🔥", next: "after" },
   after:  { image: "files/jam/endimg.png", text: "blub blub, swimming is so much fun, i love marine time", bg: "#3b6fd6", color: "#ffffff", next: "theEnd" },
-  theEnd: { text: "the end" }
+  theEnd: { text: "the end\n \nchapter 2 soon, ping me if you want to help" }
 };
 // ===== END OF STORY =====
 
